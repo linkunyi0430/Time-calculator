@@ -500,7 +500,7 @@
           var e = entryToken();
           magicA = e.v;
           var a = parseInt(magicA, 10);
-          var target = parseInt(targetString(new Date(Date.now() + 60000)), 10);
+          var target = parseInt(targetString(new Date(Date.now() + 30000)), 10);
           magicM = String(Math.round(target / a));
           magicCount = 0;
           tokens = [{ t: 'n', v: magicA }, { t: 'o', v: '×' }];
@@ -508,7 +508,7 @@
           stage = 2;
         }
         function reveal() {
-          var t = targetString(new Date(Date.now() + 60000));
+          var t = targetString(new Date(Date.now() + 30000));
           tokens = [{ t: 'n', v: t }];
           entering = false; justEval = true;
           lastOp = null; lastOperand = null; isError = false;
