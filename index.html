@@ -47,15 +47,17 @@
          top of the screen (under the status bar) but reports the
          viewport height short by the status-bar height: measured on
          device, 100lvh = 873pt on a 932pt screen, so the keypad sat
-         exactly 59pt above the real Calculator's. Adding the top
-         safe-area inset back makes the container span the full
-         screen and drops the keys to the real position. Only in
+         exactly 59pt above the real Calculator's. The reported value
+         also varies between launches, which made the keypad height
+         drift. So in standalone mode JS pins --app-h to the device's
+         physical screen height (screen.height), which is stable;
+         the calc() below is only a pre-JS fallback. Only in
          standalone mode; in a browser tab or the Muse shell dvh
          keeps keys clear of the chrome. */
       @media (display-mode: standalone) {
         .calc {
-          --w: min(100vw, 480px, calc(100lvh * 0.66));
-          height: calc(100lvh + env(safe-area-inset-top, 0px));
+          --w: min(100vw, 480px, calc(var(--app-h, 100lvh) * 0.66));
+          height: var(--app-h, calc(100lvh + env(safe-area-inset-top, 0px)));
         }
       }
       .topbar {
@@ -616,6 +618,23 @@
             }
           }
         });
+
+        /* In home-screen (standalone) mode, pin the layout height to
+           the physical screen height so the keypad position cannot
+           drift with iOS's varying viewport-height reports. */
+        function pinAppHeight() {
+          var standalone = window.navigator.standalone === true
+            || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+          if (!standalone) return;
+          var portrait = window.innerHeight >= window.innerWidth;
+          var h = portrait
+            ? Math.max(window.screen.width, window.screen.height)
+            : Math.min(window.screen.width, window.screen.height);
+          if (h > 0) calcEl.style.setProperty('--app-h', h + 'px');
+        }
+        pinAppHeight();
+        window.addEventListener('resize', pinAppHeight);
+        window.addEventListener('orientationchange', function () { setTimeout(pinAppHeight, 60); });
 
         window.addEventListener('resize', fitDisplay);
         window.addEventListener('orientationchange', function () { setTimeout(fitDisplay, 60); });
