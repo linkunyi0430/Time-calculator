@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="計算機" />
+    <link rel="icon" href="data:," />
+    <title>計算機</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { height: 100%; }
+      body {
+        background: #000;
+        color: #fff;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+        overflow: hidden;
+        overscroll-behavior: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+      /* Geometry measured from a real iPhone Calculator screenshot
+         (430pt-wide screen): side margin 16pt, keys 94x90pt ellipses,
+         8pt gaps, top icons 44pt at 20pt margins, display 80pt. */
+      .calc {
+        --w: min(100vw, 480px, calc(100dvh * 0.66));
+        width: var(--w);
+        height: 100dvh;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        padding-top: calc(env(safe-area-inset-top, 0px) + var(--w) * 0.014);
+        padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + var(--w) * 0.045);
+        padding-left: calc(var(--w) * 0.037);
+        padding-right: calc(var(--w) * 0.037);
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex: 0 0 auto;
+        padding-left: calc(var(--w) * 0.0095);
+        padding-right: calc(var(--w) * 0.0095);
+      }
+      .top-icon {
+        width: calc(var(--w) * 0.102);
+        height: calc(var(--w) * 0.102);
+        border-radius: 50%;
+        background: #1f1f1f;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .top-icon svg { display: block; }
+      .top-icon .clock-icon { width: 56%; height: 56%; }
+      .top-icon .calc-icon { width: 42%; height: 52%; }
+      .display {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-end;
+        padding: 0 calc(var(--w) * 0.0095) calc(var(--w) * 0.038);
+        overflow: hidden;
+      }
+      .display-text {
+        flex: 0 0 auto;
+        max-width: none;
+        font-weight: 300;
+        line-height: 1.08;
+        letter-spacing: -0.01em;
+        text-align: right;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .display-text.wrap { white-space: normal; word-break: break-all; }
+      .keys {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: calc(var(--w) * 0.0186);
+      }
+      button.key {
+        appearance: none;
+        border: 0;
+        border-radius: 50%;
+        aspect-ratio: 94 / 90;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-family: inherit;
+        font-weight: 400;
+        cursor: pointer;
+        outline: none;
+        padding: 0;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+        transition: background-color 0.12s ease;
+      }
+      button.key.fn { background: #616161; font-size: calc(var(--w) * 0.084); }
+      button.key.num { background: #353535; font-size: calc(var(--w) * 0.089); }
+      button.key.op  { background: #ff9201; }
+      button.key.fn.pressed  { background: #9d9d9d; }
+      button.key.num.pressed { background: #737373; }
+      button.key.op.pressed  { background: #ffc266; }
+      button.key svg { display: block; }
+      .key .op-icon { width: calc(var(--w) * 0.074); height: auto; }
+      .key .op-icon.mul { width: calc(var(--w) * 0.058); }
+      .key .op-icon.eq { width: calc(var(--w) * 0.063); }
+      .key .del-icon { width: calc(var(--w) * 0.089); height: auto; }
+      .key .neg-icon { width: calc(var(--w) * 0.082); height: auto; }
+      .key .dot { transform: translateY(calc(var(--w) * 0.026)); }
+    </style>
+  <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="計算機"><link rel="apple-touch-icon" href="data:image/png;base64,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"></head>
+  <body>
+    <main class="calc" id="calc">
+      <div class="topbar" aria-hidden="true">
+        <div class="top-icon">
+          <svg class="clock-icon" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="8.8"></circle>
+            <path d="M12 6.8 V12 H7.6"></path>
+          </svg>
+        </div>
+        <div class="top-icon">
+          <svg class="calc-icon" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5">
+            <rect x="6.2" y="2.8" width="11.6" height="18.4" rx="2.4"></rect>
+            <rect x="8.6" y="5.2" width="6.8" height="3.2" rx="0.6" fill="#fff" stroke="none"></rect>
+            <g fill="#fff" stroke="none">
+              <circle cx="9.2" cy="12.2" r="1.05"></circle>
+              <circle cx="12" cy="12.2" r="1.05"></circle>
+              <circle cx="14.8" cy="12.2" r="1.05"></circle>
+              <circle cx="9.2" cy="15.2" r="1.05"></circle>
+              <circle cx="12" cy="15.2" r="1.05"></circle>
+              <circle cx="14.8" cy="15.2" r="1.05"></circle>
+              <circle cx="9.2" cy="18.2" r="1.05"></circle>
+              <circle cx="12" cy="18.2" r="1.05"></circle>
+              <circle cx="14.8" cy="18.2" r="1.05"></circle>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="display" id="displayBox">
+        <div class="display-text" id="displayText">0</div>
+      </div>
+
+      <div class="keys" id="keys">
+        <button type="button" class="key fn" data-key="delete" tabindex="-1" aria-label="刪除">
+          <svg class="del-icon" viewBox="0 0 38 26" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2.5 H32.5 a3 3 0 0 1 3 3 v15 a3 3 0 0 1 -3 3 H13 L3.5 13 Z"></path>
+            <path d="M18.5 8.5 L27.5 17.5 M27.5 8.5 L18.5 17.5"></path>
+          </svg>
+        </button>
+        <button type="button" class="key fn" data-key="clear" tabindex="-1" aria-label="清除"><span id="clearLabel">AC</span></button>
+        <button type="button" class="key fn" data-key="percent" tabindex="-1" aria-label="百分比">%</button>
+        <button type="button" class="key op" data-key="÷" tabindex="-1" aria-label="除">
+          <svg class="op-icon" viewBox="0 0 32 28" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">
+            <path d="M2 14 H30"></path>
+            <circle cx="16" cy="4" r="1.9" fill="#fff" stroke="none"></circle>
+            <circle cx="16" cy="24" r="1.9" fill="#fff" stroke="none"></circle>
+          </svg>
+        </button>
+
+        <button type="button" class="key num" data-key="7" tabindex="-1">7</button>
+        <button type="button" class="key num" data-key="8" tabindex="-1">8</button>
+        <button type="button" class="key num" data-key="9" tabindex="-1">9</button>
+        <button type="button" class="key op" data-key="×" tabindex="-1" aria-label="乘">
+          <svg class="op-icon mul" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">
+            <path d="M3 3 L23 23 M23 3 L3 23"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="key num" data-key="4" tabindex="-1">4</button>
+        <button type="button" class="key num" data-key="5" tabindex="-1">5</button>
+        <button type="button" class="key num" data-key="6" tabindex="-1">6</button>
+        <button type="button" class="key op" data-key="−" tabindex="-1" aria-label="減">
+          <svg class="op-icon" viewBox="0 0 32 6" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round">
+            <path d="M2 3 H30"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="key num" data-key="1" tabindex="-1">1</button>
+        <button type="button" class="key num" data-key="2" tabindex="-1">2</button>
+        <button type="button" class="key num" data-key="3" tabindex="-1">3</button>
+        <button type="button" class="key op" data-key="+" tabindex="-1" aria-label="加">
+          <svg class="op-icon" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round">
+            <path d="M16 2 V30 M2 16 H30"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="key num" data-key="negate" tabindex="-1" aria-label="正負號">
+          <svg class="neg-icon" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round">
+            <path d="M4.5 10.5 H13.5 M9 6 V15"></path>
+            <path d="M23 3.5 L13 32.5"></path>
+            <path d="M22.5 25.5 H31.5"></path>
+          </svg>
+        </button>
+        <button type="button" class="key num" data-key="0" tabindex="-1">0</button>
+        <button type="button" class="key num" data-key="." tabindex="-1" aria-label="小數點"><span class="dot">.</span></button>
+        <button type="button" class="key op" data-key="=" tabindex="-1" aria-label="等於">
+          <svg class="op-icon eq" viewBox="0 0 28 16" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round">
+            <path d="M2 3 H26 M2 13 H26"></path>
+          </svg>
+        </button>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        var displayBox = document.getElementById('displayBox');
+        var displayText = document.getElementById('displayText');
+        var clearLabel = document.getElementById('clearLabel');
+        var calcEl = document.getElementById('calc');
+
+        /* ---------- calculator state ---------- */
+        var tokens = [];        // {t:'n', v:'123'} | {t:'o', v:'×'}
+        var entering = false;   // currently typing a number entry
+        var justEval = false;   // showing a result after =
+        var lastOp = null, lastOperand = null;
+        var isError = false;
+
+        /* ---------- hidden state ---------- */
+        var stage = 0;          // 0 normal, 1 armed (waiting for first number + ×), 2 audience input
+        var acCount = 0, acTime = 0;
+        var magicA = '', magicM = '', magicCount = 0;
+        var revealed = false;   // result on screen; repeated = does nothing
+
+        function resetAll() {
+          tokens = []; entering = false; justEval = false;
+          lastOp = null; lastOperand = null; isError = false;
+        }
+        function lastToken() { return tokens.length ? tokens[tokens.length - 1] : null; }
+        function entryToken() {
+          var lt = lastToken();
+          return (entering && lt && lt.t === 'n') ? lt : null;
+        }
+        function digitCount(s) { return s.replace(/[^0-9]/g, '').length; }
+
+        function formatResult(x) {
+          if (!isFinite(x) || isNaN(x)) return null;
+          if (x === 0) return '0';
+          var ax = Math.abs(x);
+          if (ax >= 1e12 || ax < 1e-9) {
+            var s = x.toExponential(8);
+            s = s.replace(/\.?0+e/, 'e');
+            return s;
+          }
+          var r = parseFloat(x.toPrecision(12));
+          return String(r);
+        }
+        function formatEntryValue(x) {
+          var s = formatResult(x);
+          return s === null ? '0' : s;
+        }
+
+        function applyOp(a, op, b) {
+          if (op === '+') return a + b;
+          if (op === '−') return a - b;
+          if (op === '×') return a * b;
+          if (op === '÷') return b === 0 ? NaN : a / b;
+          return NaN;
+        }
+        function evaluate(toks) {
+          var vals = [], ops = [], i;
+          for (i = 0; i < toks.length; i++) {
+            if (toks[i].t === 'n') vals.push(parseFloat(toks[i].v));
+            else ops.push(toks[i].v);
+          }
+          // × ÷ first
+          var v2 = [vals[0]], o2 = [];
+          for (i = 0; i < ops.length; i++) {
+            if (ops[i] === '×' || ops[i] === '÷') {
+              v2[v2.length - 1] = applyOp(v2[v2.length - 1], ops[i], vals[i + 1]);
+            } else { o2.push(ops[i]); v2.push(vals[i + 1]); }
+          }
+          var result = v2[0];
+          for (i = 0; i < o2.length; i++) result = applyOp(result, o2[i], v2[i + 1]);
+          return result;
+        }
+
+        /* ---------- display ---------- */
+        function displayString() {
+          if (isError) return '錯誤';
+          if (stage === 2) return magicA + '×' + magicM.slice(0, magicCount);
+          if (!tokens.length) return '0';
+          var out = '';
+          for (var i = 0; i < tokens.length; i++) {
+            out += tokens[i].t === 'n' ? tokens[i].v.replace('-', '−') : tokens[i].v;
+          }
+          return out;
+        }
+        function fitDisplay() {
+          var boxStyle = getComputedStyle(displayBox);
+          var avail = displayBox.clientWidth
+            - parseFloat(boxStyle.paddingLeft)
+            - parseFloat(boxStyle.paddingRight)
+            - 2; /* safety margin so glyphs never touch the edge */
+          if (avail <= 0) return;
+          var maxSize = calcEl.clientWidth * 0.186;
+          var size = maxSize;
+          displayText.classList.remove('wrap');
+          displayText.style.fontSize = size + 'px';
+          /* Measure the actually rendered text (canvas measureText
+             under-measures the system font on iOS, which let long
+             numbers overflow and get clipped). Shrink proportionally
+             and re-measure until it truly fits. */
+          for (var i = 0; i < 6; i++) {
+            var w = displayText.getBoundingClientRect().width;
+            if (w <= avail || w <= 0) break;
+            size = size * (avail / w) * 0.99;
+            displayText.style.fontSize = size + 'px';
+          }
+          if (size < 26) {
+            displayText.classList.add('wrap');
+            displayText.style.fontSize = '26px';
+          }
+        }
+        function render() {
+          displayText.textContent = displayString();
+          var label;
+          if (stage === 2) label = magicCount > 0 ? 'C' : 'AC';
+          else label = entering ? 'C' : 'AC';
+          clearLabel.textContent = label;
+          fitDisplay();
+        }
+
+        /* ---------- normal calculator keys ---------- */
+        function inputDigit(d) {
+          if (isError) resetAll();
+          if (justEval) { resetAll(); }
+          var e = entryToken();
+          if (!e) {
+            tokens.push({ t: 'n', v: d });
+            entering = true;
+          } else {
+            if (e.v.indexOf('e') !== -1) { e.v = d; }
+            else if (e.v === '0') { e.v = d; }
+            else if (e.v === '-0') { e.v = '-' + d; }
+            else if (digitCount(e.v) >= 9) { /* entry full */ }
+            else e.v += d;
+          }
+        }
+        function inputDot() {
+          if (isError) resetAll();
+          if (justEval) resetAll();
+          var e = entryToken();
+          if (!e) { tokens.push({ t: 'n', v: '0.' }); entering = true; }
+          else if (e.v.indexOf('.') === -1 && e.v.indexOf('e') === -1) e.v += '.';
+        }
+        function inputOperator(op) {
+          if (isError) return;
+          if (justEval) {
+            tokens = [tokens[0], { t: 'o', v: op }];
+            justEval = false; entering = false;
+            return;
+          }
+          var lt = lastToken();
+          if (entering) { entering = false; tokens.push({ t: 'o', v: op }); }
+          else if (lt && lt.t === 'o') { lt.v = op; }
+          else if (!lt) { tokens = [{ t: 'n', v: '0' }, { t: 'o', v: op }]; }
+          else { tokens.push({ t: 'o', v: op }); }
+        }
+        function inputEquals() {
+          if (isError) return;
+          if (justEval) {
+            if (lastOp === null) return;
+            var cur = parseFloat(tokens[0].v);
+            var res = applyOp(cur, lastOp, lastOperand);
+            var fs = formatResult(res);
+            if (fs === null) { isError = true; tokens = []; entering = false; justEval = false; return; }
+            tokens = [{ t: 'n', v: fs }];
+            return;
+          }
+          if (!tokens.length) return;
+          var toks = tokens.slice();
+          var lt = toks[toks.length - 1];
+          if (lt.t === 'o') {
+            var prevNum = null;
+            for (var i = toks.length - 1; i >= 0; i--) {
+              if (toks[i].t === 'n') { prevNum = toks[i]; break; }
+            }
+            toks.push({ t: 'n', v: prevNum ? prevNum.v : '0' });
+          }
+          if (toks.length === 1) { justEval = true; entering = false; lastOp = null; return; }
+          var result = evaluate(toks);
+          var formatted = formatResult(result);
+          if (formatted === null) {
+            isError = true; tokens = []; entering = false; justEval = false;
+            lastOp = null; lastOperand = null;
+            return;
+          }
+          for (var j = toks.length - 1; j >= 0; j--) {
+            if (toks[j].t === 'o') { lastOp = toks[j].v; break; }
+          }
+          lastOperand = parseFloat(toks[toks.length - 1].v);
+          tokens = [{ t: 'n', v: formatted }];
+          entering = false; justEval = true;
+        }
+        function inputClear() {
+          if (entering && entryToken()) {
+            tokens.pop();
+            entering = false;
+          } else {
+            resetAll();
+          }
+        }
+        function inputDelete() {
+          if (isError) { resetAll(); return; }
+          var e = entryToken();
+          if (e) {
+            e.v = e.v.slice(0, -1);
+            if (e.v === '' || e.v === '-') { tokens.pop(); entering = false; }
+          } else {
+            var lt = lastToken();
+            if (lt && lt.t === 'o') {
+              tokens.pop();
+              entering = tokens.length > 0 && lastToken().t === 'n';
+            }
+          }
+        }
+        function inputPercent() {
+          if (isError) return;
+          var e = entryToken();
+          if (e) {
+            var val = parseFloat(e.v);
+            var prevOp = tokens.length >= 2 ? tokens[tokens.length - 2] : null;
+            if (prevOp && prevOp.t === 'o' && (prevOp.v === '+' || prevOp.v === '−')) {
+              var base = evaluate(tokens.slice(0, tokens.length - 2));
+              e.v = formatEntryValue(base * val / 100);
+            } else {
+              e.v = formatEntryValue(val / 100);
+            }
+          } else if (justEval && tokens.length) {
+            tokens[0].v = formatEntryValue(parseFloat(tokens[0].v) / 100);
+          }
+        }
+        function inputNegate() {
+          if (isError) return;
+          var e = entryToken();
+          if (e) {
+            e.v = e.v.charAt(0) === '-' ? e.v.slice(1) : '-' + e.v;
+          } else if (justEval && tokens.length) {
+            var v = tokens[0].v;
+            tokens[0].v = v.charAt(0) === '-' ? v.slice(1) : '-' + v;
+          } else {
+            var lt = lastToken();
+            if (lt && lt.t === 'o') { tokens.push({ t: 'n', v: '-0' }); entering = true; }
+            else if (!lt) { tokens.push({ t: 'n', v: '-0' }); entering = true; }
+          }
+        }
+        function normalPress(key) {
+          if (/^[0-9]$/.test(key)) inputDigit(key);
+          else if (key === '.') inputDot();
+          else if (key === '+' || key === '−' || key === '×' || key === '÷') inputOperator(key);
+          else if (key === '=') inputEquals();
+          else if (key === 'clear') inputClear();
+          else if (key === 'delete') inputDelete();
+          else if (key === 'percent') inputPercent();
+          else if (key === 'negate') inputNegate();
+        }
+
+        /* ---------- hidden flow ---------- */
+        function pad2(n) { return (n < 10 ? '0' : '') + n; }
+        function targetString(date) {
+          return pad2(date.getFullYear() % 100)
+            + pad2(date.getMonth() + 1)
+            + pad2(date.getDate())
+            + pad2(date.getHours())
+            + pad2(date.getMinutes());
+        }
+        function startAudience() {
+          var e = entryToken();
+          magicA = e.v;
+          var a = parseInt(magicA, 10);
+          var target = parseInt(targetString(new Date(Date.now() + 60000)), 10);
+          magicM = String(Math.round(target / a));
+          magicCount = 0;
+          tokens = [{ t: 'n', v: magicA }, { t: 'o', v: '×' }];
+          entering = false; justEval = false;
+          stage = 2;
+        }
+        function reveal() {
+          var t = targetString(new Date(Date.now() + 60000));
+          tokens = [{ t: 'n', v: t }];
+          entering = false; justEval = true;
+          lastOp = null; lastOperand = null; isError = false;
+          stage = 0; revealed = true;
+          magicA = ''; magicM = ''; magicCount = 0;
+        }
+
+        function press(key) {
+          if (stage === 2) {
+            if (/^[0-9]$/.test(key)) {
+              if (magicCount < magicM.length) magicCount++;
+            } else if (key === 'delete') {
+              if (magicCount > 0) magicCount--;
+            } else if (key === 'clear') {
+              if (magicCount > 0) magicCount = 0;
+              else { stage = 0; magicA = ''; magicM = ''; resetAll(); }
+            } else if (key === '=') {
+              if (magicCount >= magicM.length) reveal();
+            }
+            render();
+            return;
+          }
+
+          if (stage === 1) {
+            if (/^[0-9]$/.test(key)) {
+              var e = entryToken();
+              if (!e || digitCount(e.v) < 5) inputDigit(key);
+            } else if (key === 'delete') {
+              inputDelete();
+            } else if (key === 'clear') {
+              if (entering) inputClear();
+              else { stage = 0; acCount = 1; acTime = Date.now(); resetAll(); }
+            } else if (key === '×') {
+              var entry = entryToken();
+              if (entry && /^[0-9]+$/.test(entry.v) && parseInt(entry.v, 10) > 0) {
+                startAudience();
+              } else {
+                stage = 0; normalPress(key);
+              }
+            } else {
+              stage = 0; normalPress(key);
+            }
+            render();
+            return;
+          }
+
+          // normal stage
+          if (revealed && key === '=') { render(); return; }
+          if (key !== '=') revealed = false;
+
+          var isClearedState = !entering && !justEval && !isError && tokens.length === 0;
+          if (key === 'clear' && isClearedState) {
+            var now = Date.now();
+            if (now - acTime > 1500) acCount = 0;
+            acCount++; acTime = now;
+            resetAll();
+            if (acCount >= 3) {
+              acCount = 0;
+              stage = 1;
+              if (navigator.vibrate) { try { navigator.vibrate(15); } catch (err) {} }
+            }
+            render();
+            return;
+          }
+          if (key !== 'clear') acCount = 0;
+          normalPress(key);
+          render();
+        }
+
+        /* ---------- wiring ---------- */
+        var buttons = document.querySelectorAll('button.key');
+        buttons.forEach(function (btn) {
+          var key = btn.getAttribute('data-key');
+          btn.addEventListener('pointerdown', function (ev) {
+            ev.preventDefault();
+            btn.classList.add('pressed');
+            press(key);
+          });
+          ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (type) {
+            btn.addEventListener(type, function () { btn.classList.remove('pressed'); });
+          });
+          btn.addEventListener('click', function (ev) { ev.preventDefault(); });
+        });
+        document.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+
+        document.addEventListener('keydown', function (ev) {
+          var k = ev.key;
+          var key = null;
+          if (/^[0-9.]$/.test(k)) key = k;
+          else if (k === '+') key = '+';
+          else if (k === '-') key = '−';
+          else if (k === '*' || k === 'x' || k === 'X') key = '×';
+          else if (k === '/') key = '÷';
+          else if (k === '=' || k === 'Enter') key = '=';
+          else if (k === 'Backspace') key = 'delete';
+          else if (k === 'Escape') key = 'clear';
+          else if (k === '%') key = 'percent';
+          if (key !== null) {
+            ev.preventDefault();
+            press(key);
+            var btn = document.querySelector('button.key[data-key="' + key + '"]');
+            if (btn) {
+              btn.classList.add('pressed');
+              setTimeout(function () { btn.classList.remove('pressed'); }, 120);
+            }
+          }
+        });
+
+        window.addEventListener('resize', fitDisplay);
+        window.addEventListener('orientationchange', function () { setTimeout(fitDisplay, 60); });
+        window.addEventListener('load', fitDisplay);
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', fitDisplay);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitDisplay);
+        render();
+        requestAnimationFrame(fitDisplay);
+      })();
+    </script>
+  </body>
+</html>
