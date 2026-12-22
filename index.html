@@ -26,8 +26,10 @@
         touch-action: manipulation;
       }
       /* Geometry measured from a real iPhone Calculator screenshot
-         (430pt-wide screen): side margin 16pt, keys 94x90pt ellipses,
-         8pt gaps, top icons 44pt at 20pt margins, display 80pt. */
+         (430x932pt screen): top icons 44pt at y=59 (the safe-area top),
+         keys 93x90pt ellipses at 16pt side margins with 8pt gaps,
+         keypad bottom 62pt above the screen bottom (34pt safe area
+         + 28pt), display digit 52pt tall ending 25pt above the keys. */
       .calc {
         --w: min(100vw, 480px, calc(100dvh * 0.66));
         width: var(--w);
@@ -35,10 +37,22 @@
         margin: 0 auto;
         display: flex;
         flex-direction: column;
-        padding-top: calc(env(safe-area-inset-top, 0px) + var(--w) * 0.014);
-        padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + var(--w) * 0.045);
-        padding-left: calc(var(--w) * 0.037);
-        padding-right: calc(var(--w) * 0.037);
+        padding-top: max(env(safe-area-inset-top, 0px), calc(var(--w) * 0.014));
+        padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + var(--w) * 0.0658);
+        padding-left: calc(var(--w) * 0.0372);
+        padding-right: calc(var(--w) * 0.0372);
+      }
+      /* Home-screen (standalone) iOS reports 100dvh short by the status
+         bar height, which lifted the whole keypad ~59pt above where the
+         real Calculator sits. The large viewport height is the full
+         screen there, so use it only in standalone mode; in a browser
+         tab or the Muse shell dvh keeps keys clear of the chrome. */
+      @media (display-mode: standalone) {
+        .calc {
+          --w: min(100vw, 480px, calc(100lvh * 0.66));
+          height: 100vh;
+          height: 100lvh;
+        }
       }
       .topbar {
         display: flex;
@@ -60,15 +74,15 @@
         justify-content: center;
       }
       .top-icon svg { display: block; }
-      .top-icon .clock-icon { width: 56%; height: 56%; }
-      .top-icon .calc-icon { width: 42%; height: 52%; }
+      .top-icon .clock-icon { width: 69%; height: 69%; }
+      .top-icon .calc-icon { width: 50%; height: 68%; }
       .display {
         flex: 1 1 auto;
         min-height: 0;
         display: flex;
         align-items: flex-end;
         justify-content: flex-end;
-        padding: 0 calc(var(--w) * 0.0095) calc(var(--w) * 0.038);
+        padding: 0 calc(var(--w) * 0.002) calc(var(--w) * 0.027) calc(var(--w) * 0.0095);
         overflow: hidden;
       }
       .display-text {
@@ -86,13 +100,13 @@
         flex: 0 0 auto;
         display: grid;
         grid-template-columns: repeat(4, 1fr);
-        gap: calc(var(--w) * 0.0186);
+        gap: calc(var(--w) * 0.0191);
       }
       button.key {
         appearance: none;
         border: 0;
         border-radius: 50%;
-        aspect-ratio: 94 / 90;
+        aspect-ratio: 187 / 180;
         width: 100%;
         display: flex;
         align-items: center;
@@ -107,7 +121,8 @@
                     inset 0 1px 0 rgba(255, 255, 255, 0.07);
         transition: background-color 0.12s ease;
       }
-      button.key.fn { background: #616161; font-size: calc(var(--w) * 0.084); }
+      button.key.fn { background: #616161; font-size: calc(var(--w) * 0.0905); }
+      button.key.fn .pct { font-size: calc(var(--w) * 0.113); }
       button.key.num { background: #353535; font-size: calc(var(--w) * 0.089); }
       button.key.op  { background: #ff9201; }
       button.key.fn.pressed  { background: #9d9d9d; }
@@ -115,13 +130,12 @@
       button.key.op.pressed  { background: #ffc266; }
       button.key svg { display: block; }
       .key .op-icon { width: calc(var(--w) * 0.074); height: auto; }
-      .key .op-icon.mul { width: calc(var(--w) * 0.058); }
+      .key .op-icon.mul { width: calc(var(--w) * 0.065); }
       .key .op-icon.eq { width: calc(var(--w) * 0.063); }
-      .key .del-icon { width: calc(var(--w) * 0.089); height: auto; }
-      .key .neg-icon { width: calc(var(--w) * 0.082); height: auto; }
-      .key .dot { transform: translateY(calc(var(--w) * 0.026)); }
+      .key .del-icon { width: calc(var(--w) * 0.1); height: auto; transform: translateX(calc(var(--w) * -0.004)); }
+      .key .neg-icon { width: calc(var(--w) * 0.093); height: auto; }
     </style>
-  <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="計算機"><link rel="apple-touch-icon" href="data:image/png;base64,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"></head>
+  <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="計算機"><link rel="apple-touch-icon" href="data:image/png;base64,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"></head>
   <body>
     <main class="calc" id="calc">
       <div class="topbar" aria-hidden="true">
@@ -132,19 +146,19 @@
           </svg>
         </div>
         <div class="top-icon">
-          <svg class="calc-icon" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5">
-            <rect x="6.2" y="2.8" width="11.6" height="18.4" rx="2.4"></rect>
-            <rect x="8.6" y="5.2" width="6.8" height="3.2" rx="0.6" fill="#fff" stroke="none"></rect>
+          <svg class="calc-icon" viewBox="3.9 1 16.2 22" fill="none" stroke="#fff" stroke-width="1.3">
+            <rect x="5.4" y="2.8" width="13.2" height="18.4" rx="2.4"></rect>
+            <rect x="7.8" y="5.2" width="8.4" height="3.2" rx="0.6" fill="#fff" stroke="none"></rect>
             <g fill="#fff" stroke="none">
-              <circle cx="9.2" cy="12.2" r="1.05"></circle>
-              <circle cx="12" cy="12.2" r="1.05"></circle>
-              <circle cx="14.8" cy="12.2" r="1.05"></circle>
-              <circle cx="9.2" cy="15.2" r="1.05"></circle>
-              <circle cx="12" cy="15.2" r="1.05"></circle>
-              <circle cx="14.8" cy="15.2" r="1.05"></circle>
-              <circle cx="9.2" cy="18.2" r="1.05"></circle>
-              <circle cx="12" cy="18.2" r="1.05"></circle>
-              <circle cx="14.8" cy="18.2" r="1.05"></circle>
+              <circle cx="8.7" cy="12.2" r="1.15"></circle>
+              <circle cx="12" cy="12.2" r="1.15"></circle>
+              <circle cx="15.3" cy="12.2" r="1.15"></circle>
+              <circle cx="8.7" cy="15.2" r="1.15"></circle>
+              <circle cx="12" cy="15.2" r="1.15"></circle>
+              <circle cx="15.3" cy="15.2" r="1.15"></circle>
+              <circle cx="8.7" cy="18.2" r="1.15"></circle>
+              <circle cx="12" cy="18.2" r="1.15"></circle>
+              <circle cx="15.3" cy="18.2" r="1.15"></circle>
             </g>
           </svg>
         </div>
@@ -156,18 +170,18 @@
 
       <div class="keys" id="keys">
         <button type="button" class="key fn" data-key="delete" tabindex="-1" aria-label="刪除">
-          <svg class="del-icon" viewBox="0 0 38 26" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M13 2.5 H32.5 a3 3 0 0 1 3 3 v15 a3 3 0 0 1 -3 3 H13 L3.5 13 Z"></path>
-            <path d="M18.5 8.5 L27.5 17.5 M27.5 8.5 L18.5 17.5"></path>
+          <svg class="del-icon" viewBox="0 0 40 34" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 3 H34 a3 3 0 0 1 3 3 v22 a3 3 0 0 1 -3 3 H14 L3 17 Z"></path>
+            <path d="M19 11 L28 23 M28 11 L19 23"></path>
           </svg>
         </button>
         <button type="button" class="key fn" data-key="clear" tabindex="-1" aria-label="清除"><span id="clearLabel">AC</span></button>
-        <button type="button" class="key fn" data-key="percent" tabindex="-1" aria-label="百分比">%</button>
+        <button type="button" class="key fn" data-key="percent" tabindex="-1" aria-label="百分比"><span class="pct">%</span></button>
         <button type="button" class="key op" data-key="÷" tabindex="-1" aria-label="除">
-          <svg class="op-icon" viewBox="0 0 32 28" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">
-            <path d="M2 14 H30"></path>
-            <circle cx="16" cy="4" r="1.9" fill="#fff" stroke="none"></circle>
-            <circle cx="16" cy="24" r="1.9" fill="#fff" stroke="none"></circle>
+          <svg class="op-icon" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">
+            <path d="M2 16 H30"></path>
+            <circle cx="16" cy="4.5" r="2" fill="#fff" stroke="none"></circle>
+            <circle cx="16" cy="27.5" r="2" fill="#fff" stroke="none"></circle>
           </svg>
         </button>
 
@@ -200,16 +214,16 @@
 
         <button type="button" class="key num" data-key="negate" tabindex="-1" aria-label="正負號">
           <svg class="neg-icon" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round">
-            <path d="M4.5 10.5 H13.5 M9 6 V15"></path>
-            <path d="M23 3.5 L13 32.5"></path>
-            <path d="M22.5 25.5 H31.5"></path>
+            <path d="M2.8 10.5 H12.8 M7.8 5.5 V15.5"></path>
+            <path d="M23.5 3.5 L12.5 32.5"></path>
+            <path d="M23.2 25.5 H33.2"></path>
           </svg>
         </button>
         <button type="button" class="key num" data-key="0" tabindex="-1">0</button>
-        <button type="button" class="key num" data-key="." tabindex="-1" aria-label="小數點"><span class="dot">.</span></button>
+        <button type="button" class="key num" data-key="." tabindex="-1" aria-label="小數點">.</button>
         <button type="button" class="key op" data-key="=" tabindex="-1" aria-label="等於">
-          <svg class="op-icon eq" viewBox="0 0 28 16" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round">
-            <path d="M2 3 H26 M2 13 H26"></path>
+          <svg class="op-icon eq" viewBox="0 0 28 18" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round">
+            <path d="M2 2.8 H26 M2 15.2 H26"></path>
           </svg>
         </button>
       </div>
@@ -306,7 +320,7 @@
             - parseFloat(boxStyle.paddingRight)
             - 2; /* safety margin so glyphs never touch the edge */
           if (avail <= 0) return;
-          var maxSize = calcEl.clientWidth * 0.186;
+          var maxSize = calcEl.clientWidth * 0.168;
           var size = maxSize;
           displayText.classList.remove('wrap');
           displayText.style.fontSize = size + 'px';
