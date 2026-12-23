@@ -117,11 +117,29 @@
         flex: 1 1 auto;
         min-height: 0;
         display: flex;
+        flex-direction: column;
         align-items: flex-end;
         justify-content: flex-end;
         padding: 0 calc(var(--w) * 0.002) calc(var(--w) * 0.027) calc(var(--w) * 0.0095);
         overflow: hidden;
       }
+      /* After =, iPhone shows the original expression in small
+         gray above the result (56×2 over 112). It sits in the
+         empty space above, so the result itself never moves;
+         with no expression the element is gone entirely and the
+         face is exactly as before. */
+      .display-expr {
+        flex: 0 0 auto;
+        color: #8e8e93;
+        font-size: calc(var(--w) * 0.076);
+        font-weight: 400;
+        line-height: 1.15;
+        text-align: right;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+        margin-bottom: calc(var(--w) * 0.01);
+      }
+      .display-expr:empty { display: none; }
       .display-text {
         flex: 0 0 auto;
         max-width: none;
@@ -136,7 +154,7 @@
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
       }
-      .display-text.wrap { white-space: normal; word-break: break-all; }
+      .display-text.wrap { white-space: normal; word-break: break-all; max-width: 100%; }
       .keys {
         flex: 0 0 auto;
         display: grid;
@@ -285,6 +303,7 @@
       </div>
 
       <div class="display" id="displayBox">
+        <div class="display-expr" id="displayExpr" aria-hidden="true"></div>
         <div class="display-text" id="displayText">0</div>
       </div>
 
@@ -421,6 +440,7 @@
     <script>
       (function () {
         var displayBox = document.getElementById('displayBox');
+        var displayExpr = document.getElementById('displayExpr');
         var displayText = document.getElementById('displayText');
         var clearLabel = document.getElementById('clearLabel');
         var calcEl = document.getElementById('calc');
@@ -429,6 +449,7 @@
         var tokens = [];        // {t:'n', v:'123'} | {t:'o', v:'×'}
         var entering = false;   // currently typing a number entry
         var justEval = false;   // showing a result after =
+        var exprText = '';      // expression shown small above the result after =
         var lastOp = null, lastOperand = null;
         var isError = false;
 
@@ -458,7 +479,7 @@
         }
 
         function resetAll() {
-          tokens = []; entering = false; justEval = false;
+          tokens = []; entering = false; justEval = false; exprText = '';
           lastOp = null; lastOperand = null; isError = false;
         }
         function lastToken() { return tokens.length ? tokens[tokens.length - 1] : null; }
@@ -538,6 +559,13 @@
           }
           return out;
         }
+        function exprString(toks) {
+          var out = '';
+          for (var i = 0; i < toks.length; i++) {
+            out += toks[i].t === 'n' ? groupDigits(toks[i].v) : toks[i].v;
+          }
+          return out;
+        }
         function fitDisplay() {
           var boxStyle = getComputedStyle(displayBox);
           var avail = displayBox.clientWidth
@@ -563,8 +591,22 @@
             displayText.classList.add('wrap');
             displayText.style.fontSize = '26px';
           }
+          /* Same shrink-to-fit for the small expression line, so a
+             long expression (e.g. the audience multiplication)
+             stays on one line instead of clipping. */
+          if (exprText) {
+            var eSize = calcEl.clientWidth * 0.076;
+            displayExpr.style.fontSize = eSize + 'px';
+            for (var j = 0; j < 6; j++) {
+              var ew = displayExpr.getBoundingClientRect().width;
+              if (ew <= avail || ew <= 0) break;
+              eSize = Math.max(12, eSize * (avail / ew) * 0.99);
+              displayExpr.style.fontSize = eSize + 'px';
+            }
+          }
         }
         function render() {
+          displayExpr.textContent = exprText;
           displayText.textContent = displayString();
           var label;
           if (stage === 2) label = magicCount > 0 ? 'C' : 'AC';
@@ -600,7 +642,7 @@
           if (isError) return;
           if (justEval) {
             tokens = [tokens[0], { t: 'o', v: op }];
-            justEval = false; entering = false;
+            justEval = false; entering = false; exprText = '';
             return;
           }
           var lt = lastToken();
@@ -614,8 +656,14 @@
           if (justEval) {
             if (lastOp === null) return;
             var cur = parseFloat(tokens[0].v);
+            var repeatExpr = exprString([
+              { t: 'n', v: tokens[0].v },
+              { t: 'o', v: lastOp },
+              { t: 'n', v: String(lastOperand) }
+            ]);
             var res = applyOp(cur, lastOp, lastOperand);
             var fs = formatResult(res);
+            exprText = repeatExpr;
             if (fs === null) { isError = true; tokens = []; entering = false; justEval = false; return; }
             tokens = [{ t: 'n', v: fs }];
             return;
@@ -630,9 +678,10 @@
             }
             toks.push({ t: 'n', v: prevNum ? prevNum.v : '0' });
           }
-          if (toks.length === 1) { justEval = true; entering = false; lastOp = null; return; }
+          if (toks.length === 1) { justEval = true; entering = false; exprText = ''; lastOp = null; return; }
           var result = evaluate(toks);
           var formatted = formatResult(result);
+          exprText = exprString(toks);
           if (formatted === null) {
             isError = true; tokens = []; entering = false; justEval = false;
             lastOp = null; lastOperand = null;
@@ -681,6 +730,7 @@
             }
           } else if (justEval && tokens.length) {
             tokens[0].v = formatEntryValue(parseFloat(tokens[0].v) / 100);
+            exprText = '';
           }
         }
         function inputNegate() {
@@ -691,6 +741,7 @@
           } else if (justEval && tokens.length) {
             var v = tokens[0].v;
             tokens[0].v = v.charAt(0) === '-' ? v.slice(1) : '-' + v;
+            exprText = '';
           } else {
             var lt = lastToken();
             if (lt && lt.t === 'o') { tokens.push({ t: 'n', v: '-0' }); entering = true; }
@@ -734,6 +785,9 @@
         }
         function reveal() {
           var t = currentTargetString();
+          /* Same as a normal calculation: the multiplication the
+             audience just keyed stays above the result. */
+          exprText = groupDigits(magicA) + '×' + groupDigits(magicM);
           tokens = [{ t: 'n', v: t }];
           entering = false; justEval = true;
           lastOp = null; lastOperand = null; isError = false;
