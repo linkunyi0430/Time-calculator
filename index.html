@@ -175,6 +175,85 @@
       .key .op-icon.eq { width: calc(var(--w) * 0.063); }
       .key .del-icon { width: calc(var(--w) * 0.1); height: auto; transform: translateX(calc(var(--w) * -0.004)); }
       .key .neg-icon { width: calc(var(--w) * 0.093); height: auto; }
+
+      /* ---------- settings backend (hidden; 1201 + =) ----------
+         Fixed overlay only: it never participates in the calculator
+         layout, so the performance face keeps its exact iPhone
+         geometry whether the backend exists or not. */
+      .settings {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: #000;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        display: none;
+      }
+      .settings.open { display: block; }
+      .settings-inner {
+        max-width: 480px;
+        margin: 0 auto;
+        padding: calc(env(safe-area-inset-top, 0px) + 28px) 16px
+                 calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 28px);
+      }
+      .settings h1 { font-size: 28px; font-weight: 700; margin-bottom: 6px; }
+      .settings .sub { color: #98989f; font-size: 14px; line-height: 1.5; margin-bottom: 24px; }
+      .settings h2 {
+        color: #98989f; font-size: 13px; font-weight: 400;
+        margin: 24px 4px 8px;
+      }
+      .settings .group { background: #1c1c1e; border-radius: 12px; overflow: hidden; }
+      .settings .row {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 16px; padding: 14px 16px; min-height: 52px;
+      }
+      .settings .row + .row { border-top: 0.5px solid #38383a; }
+      .settings .row .label { font-size: 16px; }
+      .settings .row .hint { color: #98989f; font-size: 13px; margin-top: 3px; line-height: 1.45; }
+      .settings .segmented {
+        display: flex; background: #2c2c2e; border-radius: 9px; padding: 2px; flex: 0 0 auto;
+      }
+      .settings .segmented button {
+        appearance: none; border: 0; background: transparent; color: #fff;
+        font-family: inherit; font-size: 14px; padding: 7px 14px;
+        border-radius: 7px; cursor: pointer; white-space: nowrap;
+      }
+      .settings .segmented button.active { background: #ff9201; font-weight: 600; }
+      .settings input[type="text"], .settings input[type="number"] {
+        appearance: none; border: 0; background: #2c2c2e; color: #fff;
+        font-family: inherit; font-size: 17px; text-align: right;
+        border-radius: 8px; padding: 8px 10px; width: 118px; outline: none;
+        -webkit-user-select: text; user-select: text;
+        font-variant-numeric: tabular-nums;
+      }
+      .settings input.wide { width: 168px; }
+      .settings .unit { color: #98989f; font-size: 15px; }
+      .settings .inline-field { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+      .settings .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 14px; }
+      .settings .chips button {
+        appearance: none; border: 0; background: #2c2c2e; color: #fff;
+        font-family: inherit; font-size: 14px; padding: 7px 14px;
+        border-radius: 999px; cursor: pointer;
+      }
+      .settings .chips button.active { background: #ff9201; font-weight: 600; }
+      .settings .preview {
+        font-size: 34px; font-weight: 300; letter-spacing: 0.01em;
+        font-variant-numeric: tabular-nums; word-break: break-all; text-align: right;
+      }
+      .settings .note { color: #98989f; font-size: 13px; line-height: 1.6; margin: 10px 4px 0; }
+      .settings .back {
+        appearance: none; border: 0; width: 100%; margin-top: 32px;
+        background: #ff9201; color: #fff; font-family: inherit;
+        font-size: 17px; font-weight: 600; padding: 16px;
+        border-radius: 12px; cursor: pointer;
+      }
+      .settings .back:active { background: #ffc266; }
+      .settings .reset {
+        appearance: none; border: 0; width: 100%; margin-top: 10px;
+        background: transparent; color: #98989f; font-family: inherit;
+        font-size: 15px; padding: 12px; cursor: pointer;
+      }
+      .settings [hidden] { display: none !important; }
     </style>
   </head>
   <body>
@@ -270,6 +349,75 @@
       </div>
     </main>
 
+    <section class="settings" id="settings" aria-label="設定後台">
+      <div class="settings-inner">
+        <h1>設定後台</h1>
+        <p class="sub">設定會保存在這支手機，下次打開仍有效。表演介面不會出現任何設定痕跡。</p>
+
+        <h2>呈現方式</h2>
+        <div class="group">
+          <div class="row">
+            <div>
+              <div class="label">結果來源</div>
+              <div class="hint">當下時刻，或自己指定的數字</div>
+            </div>
+            <div class="segmented" id="modeSeg">
+              <button type="button" data-mode="time">當下時刻</button>
+              <button type="button" data-mode="custom">自訂數字</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="timeSection">
+          <h2>當下時刻</h2>
+          <div class="group">
+            <div class="row">
+              <div>
+                <div class="label">延後秒數</div>
+                <div class="hint">以按下等於那一刻加上這個秒數呈現</div>
+              </div>
+              <div class="inline-field">
+                <input type="number" id="delayInput" inputmode="numeric" min="-3600" max="86400" step="1" aria-label="延後秒數">
+                <span class="unit">秒</span>
+              </div>
+            </div>
+            <div class="chips" id="delayChips">
+              <button type="button" data-delay="0">0 秒</button>
+              <button type="button" data-delay="30">30 秒</button>
+              <button type="button" data-delay="60">60 秒</button>
+              <button type="button" data-delay="120">120 秒</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="customSection" hidden>
+          <h2>自訂數字</h2>
+          <div class="group">
+            <div class="row">
+              <div>
+                <div class="label">數字結果</div>
+                <div class="hint">按下等於後呈現這個數字</div>
+              </div>
+              <input type="text" class="wide" id="customInput" inputmode="numeric" maxlength="12" placeholder="例如 12345678" aria-label="自訂數字結果">
+            </div>
+          </div>
+          <p class="note" id="customHint" hidden>尚未輸入數字，表演時會先以當下時刻呈現。</p>
+        </div>
+
+        <h2>預覽結果</h2>
+        <div class="group">
+          <div class="row">
+            <div class="hint" id="previewHint">現在按下等於會呈現</div>
+            <div class="preview" id="previewText">—</div>
+          </div>
+        </div>
+        <p class="note">表演流程：AC 連按三次 → 輸入 3–5 位數 → 按乘號 → 觀眾盲按 → 按等於。進入後台：輸入 1201 再按等於。</p>
+
+        <button type="button" class="back" id="backBtn">返回表演介面</button>
+        <button type="button" class="reset" id="resetBtn">恢復預設（當下時刻・延後 30 秒）</button>
+      </div>
+    </section>
+
     <script>
       (function () {
         var displayBox = document.getElementById('displayBox');
@@ -289,6 +437,25 @@
         var acCount = 0, acTime = 0;
         var magicA = '', magicM = '', magicCount = 0;
         var revealed = false;   // result on screen; repeated = does nothing
+
+        /* ---------- settings backend state ---------- */
+        var SETTINGS_KEY = 'calc-settings-v1';
+        var settings = { mode: 'time', delaySec: 30, customValue: '' };
+        var settingsOpen = false;
+        try {
+          var saved = window.localStorage.getItem(SETTINGS_KEY);
+          if (saved) {
+            var parsed = JSON.parse(saved);
+            if (parsed && (parsed.mode === 'time' || parsed.mode === 'custom')) settings.mode = parsed.mode;
+            if (parsed && isFinite(parsed.delaySec)) settings.delaySec = Math.round(parsed.delaySec);
+            if (parsed && typeof parsed.customValue === 'string') {
+              settings.customValue = parsed.customValue.replace(/[^0-9]/g, '').slice(0, 12);
+            }
+          }
+        } catch (err) { /* storage unavailable: keep in-memory defaults */ }
+        function saveSettings() {
+          try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (err) {}
+        }
 
         function resetAll() {
           tokens = []; entering = false; justEval = false;
@@ -533,11 +700,15 @@
             + pad2(date.getHours())
             + pad2(date.getMinutes());
         }
+        function currentTargetString() {
+          if (settings.mode === 'custom' && settings.customValue) return settings.customValue;
+          return targetString(new Date(Date.now() + settings.delaySec * 1000));
+        }
         function startAudience() {
           var e = entryToken();
           magicA = e.v;
           var a = parseInt(magicA, 10);
-          var target = parseInt(targetString(new Date(Date.now() + 30000)), 10);
+          var target = parseInt(currentTargetString(), 10);
           magicM = String(Math.round(target / a));
           magicCount = 0;
           tokens = [{ t: 'n', v: magicA }, { t: 'o', v: '×' }];
@@ -545,7 +716,7 @@
           stage = 2;
         }
         function reveal() {
-          var t = targetString(new Date(Date.now() + 30000));
+          var t = currentTargetString();
           tokens = [{ t: 'n', v: t }];
           entering = false; justEval = true;
           lastOp = null; lastOperand = null; isError = false;
@@ -566,6 +737,12 @@
               if (magicCount >= magicM.length) reveal();
             }
             render();
+            return;
+          }
+
+          if (key === '=' && entering && tokens.length === 1
+              && tokens[0].t === 'n' && tokens[0].v === '1201') {
+            openSettings();
             return;
           }
 
@@ -615,6 +792,93 @@
           render();
         }
 
+
+        /* ---------- settings backend UI ---------- */
+        var settingsEl = document.getElementById('settings');
+        var modeSeg = document.getElementById('modeSeg');
+        var timeSection = document.getElementById('timeSection');
+        var customSection = document.getElementById('customSection');
+        var delayInput = document.getElementById('delayInput');
+        var delayChips = document.getElementById('delayChips');
+        var customInput = document.getElementById('customInput');
+        var customHint = document.getElementById('customHint');
+        var previewText = document.getElementById('previewText');
+        var previewTimer = null;
+
+        function syncSettingsUI() {
+          var btns = modeSeg.querySelectorAll('button');
+          btns.forEach(function (b) {
+            b.classList.toggle('active', b.getAttribute('data-mode') === settings.mode);
+          });
+          timeSection.hidden = settings.mode !== 'time';
+          customSection.hidden = settings.mode !== 'custom';
+          if (document.activeElement !== delayInput) delayInput.value = settings.delaySec;
+          if (document.activeElement !== customInput) customInput.value = settings.customValue;
+          customHint.hidden = !(settings.mode === 'custom' && !settings.customValue);
+          var chips = delayChips.querySelectorAll('button');
+          chips.forEach(function (c) {
+            c.classList.toggle('active', parseInt(c.getAttribute('data-delay'), 10) === settings.delaySec);
+          });
+          previewText.textContent = currentTargetString();
+        }
+        function openSettings() {
+          settingsOpen = true;
+          stage = 0; acCount = 0; revealed = false;
+          magicA = ''; magicM = ''; magicCount = 0;
+          resetAll();
+          render();
+          syncSettingsUI();
+          settingsEl.classList.add('open');
+          settingsEl.scrollTop = 0;
+          if (previewTimer) clearInterval(previewTimer);
+          previewTimer = setInterval(syncSettingsUI, 500);
+        }
+        function closeSettings() {
+          settingsOpen = false;
+          if (previewTimer) { clearInterval(previewTimer); previewTimer = null; }
+          if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+          settingsEl.classList.remove('open');
+          stage = 0; acCount = 0; revealed = false;
+          resetAll();
+          render();
+        }
+        modeSeg.querySelectorAll('button').forEach(function (b) {
+          b.addEventListener('click', function () {
+            settings.mode = b.getAttribute('data-mode');
+            saveSettings();
+            syncSettingsUI();
+          });
+        });
+        delayInput.addEventListener('input', function () {
+          var v = parseInt(delayInput.value, 10);
+          if (isFinite(v)) {
+            settings.delaySec = Math.max(-3600, Math.min(86400, v));
+            saveSettings();
+          }
+          syncSettingsUI();
+        });
+        delayInput.addEventListener('blur', syncSettingsUI);
+        delayChips.querySelectorAll('button').forEach(function (c) {
+          c.addEventListener('click', function () {
+            settings.delaySec = parseInt(c.getAttribute('data-delay'), 10);
+            saveSettings();
+            syncSettingsUI();
+          });
+        });
+        customInput.addEventListener('input', function () {
+          var v = customInput.value.replace(/[^0-9]/g, '').slice(0, 12);
+          if (customInput.value !== v) customInput.value = v;
+          settings.customValue = v;
+          saveSettings();
+          syncSettingsUI();
+        });
+        document.getElementById('backBtn').addEventListener('click', closeSettings);
+        document.getElementById('resetBtn').addEventListener('click', function () {
+          settings = { mode: 'time', delaySec: 30, customValue: '' };
+          saveSettings();
+          syncSettingsUI();
+        });
+
         /* ---------- wiring ---------- */
         var buttons = document.querySelectorAll('button.key');
         buttons.forEach(function (btn) {
@@ -632,6 +896,10 @@
         document.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
 
         document.addEventListener('keydown', function (ev) {
+          if (settingsOpen) {
+            if (ev.key === 'Escape') closeSettings();
+            return;
+          }
           var k = ev.key;
           var key = null;
           if (/^[0-9.]$/.test(k)) key = k;
