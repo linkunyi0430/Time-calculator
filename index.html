@@ -153,20 +153,27 @@
            is already full-size on the first frame instead of
            flashing small and jumping when JS runs. */
         font-size: calc(var(--w) * 0.168);
-        /* Just above Regular: measured on the user's 1290px-wide
-           screenshot pair (2,089 on both), the real answer digit
-           stems are ~19px. Our Light (300) gave 15-16px and
-           Medium (500) overshot to 23-24px, so the matching
-           weight sits right around Regular. 420 lands the stem
-           at ~20px, a hair bolder than plain Regular without
-           the Medium heaviness. SF is a variable font on iOS,
-           so the intermediate weight renders as set (and would
-           snap to Regular, still near-exact, if it ever didn't).
+        /* Measured on the user's 1290px-wide screenshot pairs
+           (2,089 and 28 on both): the real answer digit stems
+           are ~20px. Our Light (300) gave ~16px and Medium
+           (500) overshot to ~25px, so the matching weight sits
+           just under Regular (400, ~21px). Do NOT use an
+           intermediate font-weight like 420: iOS serves SF as
+           static faces, and CSS weight matching checks upward
+           to 500 first for any desired weight in 400-500, so
+           420 rendered as Medium 500 — the user saw no change
+           at all (and 380 would match Light 300 the same way).
+           So the base weight is exactly 400, the nearest named
+           weight, and font-variation-settings fine-tunes to
+           380 (~20px stems, matching the real device) wherever
+           the variable font is in play; where it isn't, the
+           setting is ignored and plain Regular renders.
            SF weights share advances, so digit width, size and
            position are unchanged. The key digits already match
            at 400 and the gray expression line matches at 400,
            so neither moves. */
-        font-weight: 420;
+        font-weight: 400;
+        font-variation-settings: "wght" 380;
         line-height: 1.08;
         letter-spacing: -0.01em;
         text-align: right;
@@ -276,7 +283,8 @@
       .settings .preview {
         /* Same weight as the performance display, so the
            preview looks like the result it previews. */
-        font-size: 34px; font-weight: 420; letter-spacing: 0.01em;
+        font-size: 34px; font-weight: 400;
+        font-variation-settings: "wght" 380; letter-spacing: 0.01em;
         font-variant-numeric: tabular-nums; word-break: break-all; text-align: right;
       }
       .settings .note { color: #98989f; font-size: 13px; line-height: 1.6; margin: 10px 4px 0; }
