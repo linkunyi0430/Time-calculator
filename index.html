@@ -153,17 +153,20 @@
            is already full-size on the first frame instead of
            flashing small and jumping when JS runs. */
         font-size: calc(var(--w) * 0.168);
-        /* Medium, not Light or Regular: measured on the user's
-           1290px-wide real-device screenshot, the answer digit
-           stems are 19-20px at a 156px glyph height, where our
-           Light (300) gave 15-16px. Regular (400) was tried next
-           and still read thinner than the real answer on device,
-           so the display goes one step further to Medium (500),
-           which lands on the real stem width. SF weights share
-           advances, so digit width, size and position are
-           unchanged. The key digits already match at 400 and the
-           gray expression line matches at 400, so neither moves. */
-        font-weight: 500;
+        /* Just above Regular: measured on the user's 1290px-wide
+           screenshot pair (2,089 on both), the real answer digit
+           stems are ~19px. Our Light (300) gave 15-16px and
+           Medium (500) overshot to 23-24px, so the matching
+           weight sits right around Regular. 420 lands the stem
+           at ~20px, a hair bolder than plain Regular without
+           the Medium heaviness. SF is a variable font on iOS,
+           so the intermediate weight renders as set (and would
+           snap to Regular, still near-exact, if it ever didn't).
+           SF weights share advances, so digit width, size and
+           position are unchanged. The key digits already match
+           at 400 and the gray expression line matches at 400,
+           so neither moves. */
+        font-weight: 420;
         line-height: 1.08;
         letter-spacing: -0.01em;
         text-align: right;
@@ -271,9 +274,9 @@
       }
       .settings .chips button.active { background: #ff9201; font-weight: 600; }
       .settings .preview {
-        /* Same Medium weight as the performance display, so the
+        /* Same weight as the performance display, so the
            preview looks like the result it previews. */
-        font-size: 34px; font-weight: 500; letter-spacing: 0.01em;
+        font-size: 34px; font-weight: 420; letter-spacing: 0.01em;
         font-variant-numeric: tabular-nums; word-break: break-all; text-align: right;
       }
       .settings .note { color: #98989f; font-size: 13px; line-height: 1.6; margin: 10px 4px 0; }
