@@ -511,13 +511,30 @@
         }
 
         /* ---------- display ---------- */
+        /* iPhone groups digits with thousands separators everywhere:
+           while typing, in an expression, and on the result
+           (2,612,231,443). Grouping is display-only — stored token
+           values stay raw digits so parsing is unaffected. The
+           fractional part and scientific notation are never grouped. */
+        function groupDigits(s) {
+          if (s.indexOf('e') !== -1) return s.replace('-', '−');
+          var sign = '';
+          if (s.charAt(0) === '-') { sign = '−'; s = s.slice(1); }
+          var dot = s.indexOf('.');
+          var intPart = dot === -1 ? s : s.slice(0, dot);
+          var fracPart = dot === -1 ? '' : s.slice(dot);
+          intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+          return sign + intPart + fracPart;
+        }
         function displayString() {
           if (isError) return '錯誤';
-          if (stage === 2) return magicA + '×' + magicM.slice(0, magicCount);
+          if (stage === 2) {
+            return groupDigits(magicA) + '×' + groupDigits(magicM.slice(0, magicCount));
+          }
           if (!tokens.length) return '0';
           var out = '';
           for (var i = 0; i < tokens.length; i++) {
-            out += tokens[i].t === 'n' ? tokens[i].v.replace('-', '−') : tokens[i].v;
+            out += tokens[i].t === 'n' ? groupDigits(tokens[i].v) : tokens[i].v;
           }
           return out;
         }
@@ -819,7 +836,7 @@
           chips.forEach(function (c) {
             c.classList.toggle('active', parseInt(c.getAttribute('data-delay'), 10) === settings.delaySec);
           });
-          previewText.textContent = currentTargetString();
+          previewText.textContent = groupDigits(currentTargetString());
         }
         function openSettings() {
           settingsOpen = true;
