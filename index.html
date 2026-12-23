@@ -131,13 +131,19 @@
       .display-expr {
         flex: 0 0 auto;
         color: #8e8e93;
-        font-size: calc(var(--w) * 0.076);
+        /* Measured from a real-device 25+3 / 28 screenshot pair:
+           the gray expression glyphs are 66px tall on the 1290px-wide
+           capture (ours were 71px at 0.076), ending 86px above the
+           result (ours 73px). 0.070 + the wider margin below match
+           both the size and the gap. fitDisplay() uses the same
+           0.070 as its starting size. */
+        font-size: calc(var(--w) * 0.070);
         font-weight: 400;
         line-height: 1.15;
         text-align: right;
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
-        margin-bottom: calc(var(--w) * 0.01);
+        margin-bottom: calc(var(--w) * 0.016);
       }
       .display-expr:empty { display: none; }
       .display-text {
@@ -147,7 +153,12 @@
            is already full-size on the first frame instead of
            flashing small and jumping when JS runs. */
         font-size: calc(var(--w) * 0.168);
-        font-weight: 300;
+        /* Regular, not Light: on the real device the display digit
+           stems measure 18-19px on a 1290px-wide screenshot at the
+           same glyph height where Light (300) gave ~15px, visibly
+           thinner than the real answer. The key digits already
+           matched at 400, so only the display changes. */
+        font-weight: 400;
         line-height: 1.08;
         letter-spacing: -0.01em;
         text-align: right;
@@ -595,7 +606,7 @@
              long expression (e.g. the audience multiplication)
              stays on one line instead of clipping. */
           if (exprText) {
-            var eSize = calcEl.clientWidth * 0.076;
+            var eSize = calcEl.clientWidth * 0.070;
             displayExpr.style.fontSize = eSize + 'px';
             for (var j = 0; j < 6; j++) {
               var ew = displayExpr.getBoundingClientRect().width;
