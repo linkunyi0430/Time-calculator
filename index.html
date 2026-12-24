@@ -113,6 +113,14 @@
       .top-icon svg { display: block; }
       .top-icon .clock-icon { width: 69%; height: 69%; }
       .top-icon .calc-icon { width: 50%; height: 68%; }
+      /* Armed indicator, hidden in plain sight: when the magic is
+         triggered (stage 1 or 2), the bottom-right of the nine dots
+         in the top-right mini calculator turns a darker gray, so the
+         performer can confirm at a glance. Same size and position,
+         no other change — to anyone else it still reads as the
+         ordinary iPhone calculator icon. */
+      .top-icon .calc-icon .trigger-dot { transition: fill 0.15s ease; }
+      .calc.armed .top-icon .calc-icon .trigger-dot { fill: #5a5a5a; }
       .display {
         flex: 1 1 auto;
         min-height: 0;
@@ -338,7 +346,7 @@
               <circle cx="15.3" cy="15.2" r="1.15"></circle>
               <circle cx="8.7" cy="18.2" r="1.15"></circle>
               <circle cx="12" cy="18.2" r="1.15"></circle>
-              <circle cx="15.3" cy="18.2" r="1.15"></circle>
+              <circle class="trigger-dot" cx="15.3" cy="18.2" r="1.15"></circle>
             </g>
           </svg>
         </div>
@@ -648,6 +656,11 @@
           }
         }
         function render() {
+          /* Darken the mini icon's bottom-right dot while armed
+             (stage 1) and through audience input (stage 2); it
+             returns to white on reveal or any disarm, since every
+             stage change funnels through render(). */
+          calcEl.classList.toggle('armed', stage === 1 || stage === 2);
           displayExpr.textContent = exprText;
           displayText.textContent = displayString();
           var label;
