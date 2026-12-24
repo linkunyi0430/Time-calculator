@@ -202,9 +202,22 @@
         cursor: pointer;
         outline: none;
         padding: 0;
+        position: relative;
+        touch-action: manipulation;
         box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05),
                     inset 0 1px 0 rgba(255, 255, 255, 0.07);
         transition: background-color 0.12s ease;
+      }
+      /* Invisible hit area expanded by half the grid gap on every
+         side, so the keys tile the whole keypad with no dead
+         space between them. A fast tap landing in the gap between
+         two round keys (easy when tapping AC, AC, delete in
+         quick succession) still registers on the nearest key
+         instead of being silently dropped. Visuals unchanged. */
+      button.key::after {
+        content: "";
+        position: absolute;
+        inset: calc(var(--w) * -0.0096);
       }
       button.key.fn { background: #616161; font-size: calc(var(--w) * 0.0905); }
       button.key.fn .pct { font-size: calc(var(--w) * 0.113); }
@@ -484,7 +497,7 @@
 
         /* ---------- hidden state ---------- */
         var stage = 0;          // 0 normal, 1 armed (waiting for first number + ×), 2 audience input
-        var acCount = 0;        // consecutive AC presses; >= 2 then delete arms stage 1
+        var acCount = 0;        // AC presses since last calculation key; >= 2 then delete arms stage 1
         var magicA = '', magicM = '', magicCount = 0;
         var revealed = false;   // result on screen; repeated = does nothing
 
@@ -825,6 +838,42 @@
         }
 
         function press(key) {
+          /* Trigger tracking runs in EVERY stage, before stage
+             handling. The old code only counted AC presses in the
+             normal stage, so starting the sequence from the
+             audience stage (restarting after an aborted run, or
+             testing repeatedly) silently swallowed it: the two AC
+             presses were spent clearing/exiting that stage and the
+             delete then found a count of 0 — the sequence had to be
+             repeated to arm, which looked like random failure.
+             Now: every AC press counts wherever it happens, extra
+             AC presses are fine, delete presses in between do not
+             reset the count (AC, delete, AC, delete also arms),
+             and there is no time window. Only a key that starts a
+             real calculation (digit, operator, =, %, +/-, .) resets
+             the count, so normal calculating can never arm it
+             by accident. As soon as AC has been pressed at least
+             twice and delete is pressed, it arms — from any state,
+             including mid-audience-input, so the performer can
+             always recover with the same sequence. */
+          if (key === 'clear') {
+            acCount++;
+          } else if (key === 'delete') {
+            if (acCount >= 2) {
+              acCount = 0;
+              stage = 1;
+              revealed = false;
+              magicA = ''; magicM = ''; magicCount = 0;
+              resetAll();
+              if (navigator.vibrate) { try { navigator.vibrate(15); } catch (err) {} }
+              render();
+              return;
+            }
+            /* delete before the count is met: keep counting */
+          } else {
+            acCount = 0;
+          }
+
           if (stage === 2) {
             if (/^[0-9]$/.test(key)) {
               if (magicCount < magicM.length) magicCount++;
@@ -874,27 +923,9 @@
           if (revealed && key === '=') { render(); return; }
           if (key !== '=') revealed = false;
 
-          /* Trigger: AC at least twice in a row, then delete once.
-             Every AC press counts (including the one that clears a
-             result or entry, which is what made the old AC×3 count
-             easy to miss), extra AC presses are fine, and there is
-             no time window — whenever the sequence is completed it
-             arms. Any other key in between restarts the count. */
-          if (key === 'clear') {
-            acCount++;
-            normalPress(key);
-            render();
-            return;
-          }
-          if (key === 'delete' && acCount >= 2) {
-            acCount = 0;
-            stage = 1;
-            resetAll();
-            if (navigator.vibrate) { try { navigator.vibrate(15); } catch (err) {} }
-            render();
-            return;
-          }
-          acCount = 0;
+          /* AC/delete counting and arming happen at the top of
+             press() so they work from every stage; here they are
+             just ordinary calculator keys. */
           normalPress(key);
           render();
         }
