@@ -459,7 +459,7 @@
             <div class="preview" id="previewText">—</div>
           </div>
         </div>
-        <p class="note">表演流程：AC 連按三次 → 輸入 3–5 位數 → 按乘號 → 觀眾盲按 → 按等於。進入後台：輸入 1201 再按等於。</p>
+        <p class="note">表演流程：AC 按至少兩次 → 按刪除鍵一次 → 輸入 3–5 位數 → 按乘號 → 觀眾盲按 → 按等於。進入後台：輸入 1201 再按等於。</p>
 
         <button type="button" class="back" id="backBtn">返回表演介面</button>
         <button type="button" class="reset" id="resetBtn">恢復預設（當下時刻・延後 30 秒）</button>
@@ -484,7 +484,7 @@
 
         /* ---------- hidden state ---------- */
         var stage = 0;          // 0 normal, 1 armed (waiting for first number + ×), 2 audience input
-        var acCount = 0, acTime = 0;
+        var acCount = 0;        // consecutive AC presses; >= 2 then delete arms stage 1
         var magicA = '', magicM = '', magicCount = 0;
         var revealed = false;   // result on screen; repeated = does nothing
 
@@ -853,8 +853,9 @@
             } else if (key === 'delete') {
               inputDelete();
             } else if (key === 'clear') {
+              // Extra AC / delete presses before typing keep it armed,
+              // so overshooting the trigger sequence never disarms.
               if (entering) inputClear();
-              else { stage = 0; acCount = 1; acTime = Date.now(); resetAll(); }
             } else if (key === '×') {
               var entry = entryToken();
               if (entry && /^[0-9]+$/.test(entry.v) && parseInt(entry.v, 10) > 0) {
@@ -873,21 +874,27 @@
           if (revealed && key === '=') { render(); return; }
           if (key !== '=') revealed = false;
 
-          var isClearedState = !entering && !justEval && !isError && tokens.length === 0;
-          if (key === 'clear' && isClearedState) {
-            var now = Date.now();
-            if (now - acTime > 1500) acCount = 0;
-            acCount++; acTime = now;
-            resetAll();
-            if (acCount >= 3) {
-              acCount = 0;
-              stage = 1;
-              if (navigator.vibrate) { try { navigator.vibrate(15); } catch (err) {} }
-            }
+          /* Trigger: AC at least twice in a row, then delete once.
+             Every AC press counts (including the one that clears a
+             result or entry, which is what made the old AC×3 count
+             easy to miss), extra AC presses are fine, and there is
+             no time window — whenever the sequence is completed it
+             arms. Any other key in between restarts the count. */
+          if (key === 'clear') {
+            acCount++;
+            normalPress(key);
             render();
             return;
           }
-          if (key !== 'clear') acCount = 0;
+          if (key === 'delete' && acCount >= 2) {
+            acCount = 0;
+            stage = 1;
+            resetAll();
+            if (navigator.vibrate) { try { navigator.vibrate(15); } catch (err) {} }
+            render();
+            return;
+          }
+          acCount = 0;
           normalPress(key);
           render();
         }
